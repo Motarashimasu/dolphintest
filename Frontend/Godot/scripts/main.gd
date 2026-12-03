@@ -366,9 +366,23 @@ func _main_menu() -> Control:
 		{"label": "Options", "glyph": "O", "color": "#2ec4c4",
 			"desc": "Aspect ratio, music, health %, match HUD\nand other preferences.",
 			"action": func(): open("options")},
+		{"label": "Support", "glyph": "?", "color": "#4c8fe8",
+			"desc": "Need help? Opens the support page in your web browser.",
+			"action": open_support},
 		{"label": "Exit", "glyph": "X", "color": "#8a9bb0", "desc": "Close the collection.",
 			"action": quit_app},
 	], "main_menu")
+
+
+const SUPPORT_URL := "https://tecshideout.ct.ws/sparking/support.php"
+
+
+## Main Menu > Support: the DRAGON NET site's support page, in the web browser.
+func open_support() -> void:
+	var base := String(Settings.get_value("ranked", "server"))   # (the site, never the mirror)
+	var url := base.trim_suffix("/") + "/support.php" if base.begins_with("http") else SUPPORT_URL
+	Ranked.open_url.call(url)
+	toast(tr("Opening the support page in your browser..."), 2.0)
 
 
 ## A game's menu. Everything under it works on that game (Settings.use_game): Play Offline runs

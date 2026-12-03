@@ -1148,5 +1148,8 @@
  "Auto: the same kind as Player 1's, the next one (2nd Xbox pad, 2nd PlayStation pad...).\nPick one if Player 2 uses a different controller.": "Auto: dello stesso tipo del Giocatore 1, il successivo (2° pad Xbox, 2° pad PlayStation...).\nScegline uno se il Giocatore 2 usa un controller diverso.",
  "Looking for controllers...": "Ricerca dei controller...",
  "Player 2: on (offline)": "Giocatore 2: attivo (offline)",
- "Player 2: off": "Giocatore 2: disattivato"
+ "Player 2: off": "Giocatore 2: disattivato",
+ "Support": "Assistenza",
+ "Need help? Opens the support page in your web browser.": "Serve aiuto? Apre la pagina di assistenza nel browser.",
+ "Opening the support page in your browser...": "Apertura della pagina di assistenza nel browser..."
 }
