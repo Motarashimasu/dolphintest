@@ -71,6 +71,9 @@ std::shared_ptr<cubeb> GetContext()
   if (cubeb_init(&ctx, "Dolphin Emulator", nullptr) != CUBEB_OK)
   {
     ERROR_LOG_FMT(AUDIO, "Error initializing cubeb library");
+    // Dolphin-Sparking: stop cubeb's log thread again, or it's still running when the process
+    // exits and std::terminate ends Dolphin with a crash report (PCs without a sound device).
+    cubeb_set_log_callback(CUBEB_LOG_DISABLED, nullptr);
     return nullptr;
   }
   INFO_LOG_FMT(AUDIO, "Cubeb initialized using {} backend", cubeb_get_backend_id(ctx));
