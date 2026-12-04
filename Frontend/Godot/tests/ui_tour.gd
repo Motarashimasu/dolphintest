@@ -508,6 +508,26 @@ func leave_lobby(lobby: Control) -> void:
 func _tour() -> void:
 	await frames(10)
 	check("main menu title", app._title.text == "Main Menu")
+	# Coming games: faded, not selectable ("Releasing soon..!").
+	var mc: Control = top().carousel
+	var soon: Array = mc.items.filter(func(it): return it.get("faded", false))
+	check("main menu: Sparking! (2005) and Tenkaichi Tag Team, faded and disabled",
+			soon.map(func(it): return it["label"]) == ["Sparking! (2005)", "Tenkaichi Tag Team"]
+			and soon.all(func(it): return it.get("disabled", false) and it["desc"] == "Releasing soon..!"))
+	for i in mc.items.size():
+		if mc.current().get("label") == "Sparking! (2005)":
+			break
+		await press("ui_down")
+	await get_tree().create_timer(0.4).timeout
+	await shot("main_menu_coming_soon")
+	await press("ui_accept")
+	await frames(4)
+	check("a coming game doesn't open, says Releasing soon..!", app._title.text == "Main Menu"
+			and app._toast.visible and tr("Releasing soon..!") in app._toast.text)
+	for i in mc.items.size():
+		if mc.current().get("label") == "Budokai Tenkaichi 3":
+			break
+		await press("ui_down")
 	check("menu look loaded from look/menu_look.tres", Style.look != null and Style.look.resource_path == Style.LOOK_PATH
 			and (app._title.material as ShaderMaterial).get_shader_parameter("top_color") == Style.look.title_color
 			and app._title.label_settings.outline_color == Style.look.title_outline_color)
@@ -569,11 +589,16 @@ func _tour() -> void:
 	check("description follows the selection", "Sparking! NEO" in app._desc.text)
 	await shot("main_menu_bt2")
 	await press("ui_down")
+	check("then the coming games", top().carousel.current().get("label") == "Sparking! (2005)"
+			and "Releasing soon..!" in app._desc.text)
+	await press("ui_down")
+	await press("ui_down")
 	check("then Video Settings (Friends moved to DRAGON NET)", top().carousel.current().get("label") == "Video Settings"
 			and app._desc.text == "Change your video settings here.")
 	await shot("main_menu_video")
-	await press("ui_up")
-	await press("ui_up")
+	for i in 4:   # back to Budokai Tenkaichi 3
+		await press("ui_up")
+	check("back on Budokai Tenkaichi 3", top().carousel.current().get("label") == "Budokai Tenkaichi 3")
 
 	# Controller: the left stick moves the wheel once, and keeps moving while held.
 	var c0: int = top().carousel.index

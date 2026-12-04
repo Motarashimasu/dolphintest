@@ -359,6 +359,10 @@ func _main_menu() -> Control:
 			"action": func():
 				Settings.use_game(key)
 				push(_game_menu(key))})
+	# Coming games: faded, not selectable yet.
+	for soon in [["Sparking! (2005)", "1", "#e0a030"], ["Tenkaichi Tag Team", "T", "#d0503c"]]:
+		items.append({"label": soon[0], "glyph": soon[1], "color": soon[2], "faded": true,
+			"disabled": true, "disabled_text": "Releasing soon..!", "desc": "Releasing soon..!"})
 	return _menu("Main Menu", items + [
 		{"label": "Video Settings", "glyph": "V", "color": "#9b6be6",
 			"desc": "Change your video settings here.",

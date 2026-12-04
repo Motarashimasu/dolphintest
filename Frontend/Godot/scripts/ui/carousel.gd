@@ -2,7 +2,7 @@ extends Control
 ## BT3-style menu wheel: every row has its own bar (look: row_bar); the selected one lights up
 ## with the highlight (selected_bar), which sweeps in, gently pulses and travels with its row;
 ## neighbours shrink, slide left and fade; rows past `visible_range` are hidden. Wraps around. Up/Down move, Accept picks.
-## Items: [{label, glyph, color (Color or "#hex"), desc, disabled?}]
+## Items: [{label, glyph, color (Color or "#hex"), desc, disabled?, faded? (see-through)}]
 
 signal changed(index: int)
 signal activated(index: int)
@@ -201,6 +201,8 @@ func _layout(animate: bool) -> void:
 		var y := CENTER_Y + d * row_gap + (0.0 if is_sel else signf(d) * 6.0)
 		var alpha := 0.0 if not visible_row else (0.55 if a >= 2 else 1.0)
 		var shade := 0.75 if a >= 2 else 1.0
+		if items[i].get("faded", false):   # (coming soon: see-through)
+			alpha *= 0.45
 		var target_mod := Color(shade, shade, shade, alpha)
 		row.z_index = 10 - a
 		row.mouse_filter = Control.MOUSE_FILTER_STOP if visible_row else Control.MOUSE_FILTER_IGNORE
