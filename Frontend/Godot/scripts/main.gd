@@ -987,36 +987,74 @@ func is_ingame_menu_open() -> bool:
 	return _compact != null
 
 
-# --- Splash ------------------------------------------------------------------------------
+# --- Opening -----------------------------------------------------------------------------
 
-## Shown over the menu at startup: fade in, hold, fade out. Any button skips it. The picture is
-## res://splash/splash.png (also Godot's own boot splash, so the two join up seamlessly).
-const SPLASH_IMAGE := "res://splash/splash.png"
-const SPLASH_HOLD := 2.0
+## A video before the menu at startup, if there is one: the first .ogv (Ogg Theora, the only
+## video Godot plays) in SparkingData/opening (players' own), else in res://opening (built in).
+## None: straight to the menu. Any button skips it. While it plays, the menu music waits.
+## (Called "splash" in the code: the picture it replaced.)
+const OPENING_DIRS := ["opening", "res://opening"]   # (the first one is under SparkingData)
 
 var _splash: Control = null
 var _splash_tween: Tween
+var _opening: VideoStreamPlayer = null
+
+
+## The opening video's path, or "" (none: no opening).
+static func opening_video() -> String:
+	for d in OPENING_DIRS:
+		var dir: String = d if d.begins_with("res://") else Settings.data_path(d)
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		var files := Array(DirAccess.get_files_at(dir))
+		files.sort()
+		for f in files:
+			if String(f).get_extension().to_lower() == "ogv":
+				return dir.path_join(f)
+	return ""
 
 
 func _show_splash() -> void:
+	var path := opening_video()
+	if path == "":
+		return
+	var stream := VideoStreamTheora.new()
+	stream.file = path
 	_splash = ColorRect.new()
 	_splash.color = Color.BLACK
 	_splash.mouse_filter = Control.MOUSE_FILTER_STOP
 	Style.place(_splash, 0, 0, 1280, 720)
 	add_child(_splash)
-	if ResourceLoader.exists(SPLASH_IMAGE):
-		var pic := TextureRect.new()
-		pic.texture = load(SPLASH_IMAGE)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_splash.add_child(pic)
-	# Godot's boot splash showed the same picture: hold it, then fade to the menu.
+	# The video fills the window, keeping its shape (black bars if it isn't 16:9).
+	var box := AspectRatioContainer.new()
+	box.ratio = 16.0 / 9.0
+	box.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_splash.add_child(box)
+	_opening = VideoStreamPlayer.new()
+	_opening.stream = stream
+	_opening.expand = true
+	_opening.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_opening.volume_db = Music.volume_db()
+	box.add_child(_opening)
+	_opening.finished.connect(_end_splash)
+	_opening.play()
+	if not _opening.is_playing():   # (not a video Godot can play: skip it)
+		_end_splash()
+		return
+	var tex := _opening.get_video_texture()
+	if tex and tex.get_height() > 0:
+		box.ratio = float(tex.get_width()) / tex.get_height()
+	# "Skip" in the corner, after a moment.
+	var hint := Style.label(tr("Press any button to skip"), 20, Color(1, 1, 1, 0.75), 4, Color(0, 0, 0, 0.8))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Style.place(hint, 1280 - 520, 720 - 56, 490, 36)
+	hint.modulate.a = 0.0
+	_splash.add_child(hint)
 	_splash_tween = create_tween()
-	_splash_tween.tween_interval(SPLASH_HOLD)
-	_splash_tween.tween_property(_splash, "modulate:a", 0.0, 0.5)
-	_splash_tween.tween_callback(_end_splash)
+	_splash_tween.tween_interval(1.0)
+	_splash_tween.tween_property(hint, "modulate:a", 1.0, 0.4)
 
 
 func _end_splash() -> void:
@@ -1024,6 +1062,9 @@ func _end_splash() -> void:
 		return
 	if _splash_tween and _splash_tween.is_valid():
 		_splash_tween.kill()
+	if _opening:
+		_opening.stop()
+		_opening = null
 	_splash.queue_free()
 	_splash = null
 	Music.play(music_for_stack())

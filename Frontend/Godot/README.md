@@ -288,10 +288,13 @@ lobby is public anyway). Private lobbies never show a way in.
 - `scripts/presence.gd` decides what's shown; Dolphin-Sparking's `--discord-presence` helper sends
   it to Discord.
 
-**Splash.** `splash/splash.png` is shown in two places: as Godot's boot splash while the
-engine starts, then for 2 s over the menu before fading out. Any button skips it. It's blank
-(black) for now: replace that file, keeping the name, with your own image. 1920×1080 works
-best; it's scaled to cover the window.
+**Opening.** A video before the main menu at startup: the first `.ogv` file in `opening/`
+(built into the launcher) plays, or the first one in `SparkingData/opening/` (a player's own,
+takes priority). No video: the launcher goes straight to the menu. Any button skips it; the menu
+music starts after it. Godot only plays Ogg Theora video (`.ogv`): convert with
+`ffmpeg -i opening.mp4 -c:v libtheora -q:v 8 -c:a libvorbis -q:a 6 opening.ogv`
+(1280×720 or 1920×1080; the sound plays at the music volume). Godot's boot splash is off
+(black while the engine starts).
 
 **Music.** Each menu has a track:
 

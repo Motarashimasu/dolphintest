@@ -1675,13 +1675,26 @@ func _tour() -> void:
 	check("setup asks for one copy of each game", top().list.row("game_bt3").get("value", "").begins_with("PAL")
 			and top().list.row("game_bt2").get("label") == "Budokai Tenkaichi 2")
 
-	# Splash (skipped at startup for the tour): shows, and any button skips it.
+	# Opening video (skipped at startup for the tour). None: nothing shows, straight to the menu.
+	check("no opening video: none found", app.opening_video() == "")
 	app._show_splash()
 	await frames(5)
-	check("splash shows", app.is_splash_showing())
-	await shot("splash")
+	check("no opening video: straight to the menu", not app.is_splash_showing())
+	# A player's video in SparkingData/opening: plays with a skip hint, any button skips it.
+	var op_dir: String = Settings.data_path("opening")
+	DirAccess.make_dir_recursive_absolute(op_dir)
+	DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/opening_test.ogv"), op_dir.path_join("my_opening.ogv"))
+	check("opening video found in SparkingData/opening", app.opening_video() == op_dir.path_join("my_opening.ogv"))
+	app._show_splash()
+	await get_tree().create_timer(1.6).timeout
+	check("the opening plays (menu music waits)", app.is_splash_showing() and app._opening != null and app._opening.is_playing())
+	await shot("opening_video")
 	await press("ui_accept")
-	check("a button skips the splash", not app.is_splash_showing())
+	check("a button skips the opening", not app.is_splash_showing())
+	# Not skipped: when it ends, the menu.
+	app._show_splash()
+	await wait_for("the opening ends by itself", func(): return not app.is_splash_showing(), 10)
+	DirAccess.remove_absolute(op_dir.path_join("my_opening.ogv"))
 
 	# Sound effects: every one was asked for at the right moment; a file in SparkingData\sounds
 	# is picked up, and an empty slot stays silent.
