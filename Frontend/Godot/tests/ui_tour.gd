@@ -1574,17 +1574,8 @@ func _tour() -> void:
 	await back()   # categories -> game menu
 	await back()   # game menu -> main menu
 	await choose("Video Settings")
-	var sm_args := func():
-		var a: PackedStringArray = Settings.common_args()
-		return a[a.find("--smooth-motion") + 1] if a.has("--smooth-motion") else ""
-	check("Smooth Motion: off by default", not Settings.get_value("video", "smooth_motion")
-			and sm_args.call() == "off")
-	await pick("smooth_motion", top().list)
-	check("Smooth Motion: turned on (--smooth-motion on), says it's frame interpolation",
-			Settings.get_value("video", "smooth_motion") and sm_args.call() == "on"
-			and app._desc.text.begins_with("Frame interpolation"))
-	await shot("video_settings_smooth_motion")
-	top().on_value("smooth_motion", false)
+	check("Smooth Motion is gone (60 FPS (Beta) instead)", top().list.row("smooth_motion").is_empty()
+			and not Settings.common_args().has("--smooth-motion"))
 	await pick("window", top().list)
 	await shot("video_settings")
 	# Dolphin's other picture settings: always given to Dolphin (Dolphin's defaults to start with).
@@ -1696,6 +1687,8 @@ func _tour() -> void:
 	app._show_splash()
 	await get_tree().create_timer(1.6).timeout
 	check("the opening plays (menu music waits)", app.is_splash_showing() and app._opening != null and app._opening.is_playing())
+	check("the opening covers the menu (drawn above everything)",
+			app._splash_layer != null and app._splash_layer.layer > 0 and app._splash.get_global_rect().size == Vector2(1280, 720))
 	await shot("opening_video")
 	await press("ui_accept")
 	check("a button skips the opening", not app.is_splash_showing())

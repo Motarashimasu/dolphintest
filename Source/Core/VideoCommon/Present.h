@@ -24,7 +24,6 @@ enum class DolphinKey;
 namespace VideoCommon
 {
 class OnScreenUI;
-class SmoothMotion;
 
 // Dolphin-Sparking: while set, video fields are emulated but not shown (rollback re-runs).
 extern std::atomic<bool> g_sparking_skip_present;
@@ -177,13 +176,6 @@ private:
   std::unique_ptr<VideoCommon::PostProcessing> m_post_processor;
   std::unique_ptr<VideoCommon::OnScreenUI> m_onscreen_ui;
 
-  // Sparking: Smooth Motion (frame interpolation, see SparkingSmoothMotion.h). Run on every
-  // video field; Present() shows its picture instead of the XFB while it's set.
-  bool SmoothMotionActive() const;
-  void RunSmoothMotion(bool fresh);
-  std::unique_ptr<VideoCommon::SmoothMotion> m_smooth_motion;
-  const AbstractTexture* m_smooth_texture = nullptr;
-  MathUtil::Rectangle<int> m_smooth_rect;
 
   u64 m_frame_count = 0;
   u64 m_present_count = 0;

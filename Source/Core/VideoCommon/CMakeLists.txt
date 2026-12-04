@@ -146,8 +146,6 @@ add_library(videocommon
   PostProcessing.h
   Present.cpp
   Present.h
-  SparkingSmoothMotion.cpp
-  SparkingSmoothMotion.h
   RenderState.cpp
   RenderState.h
   Resources/CustomResourceManager.cpp

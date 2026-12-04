@@ -743,9 +743,6 @@ static void ApplySessionOverrides(const optparse::Values& options, bool netplay)
   {
     const int scale = std::clamp(std::atoi(static_cast<const char*>(options.get("resolution"))), 1, 8);
     layer->Set(Config::GFX_EFB_SCALE, scale);
-    // Smooth Motion: in-between frames for the game's 30 fps scenes (frame interpolation).
-    layer->Set(Config::GFX_SPARKING_SMOOTH_MOTION,
-               std::string_view(static_cast<const char*>(options.get("smooth_motion"))) == "on");
     const Aspect aspect =
         AspectFromString(static_cast<const char*>(options.get("aspect"))).value_or(Aspect::Wide);
     layer->Set(Config::GFX_ASPECT_RATIO,
@@ -1114,8 +1111,8 @@ void AddCommandLineOptions(optparse::OptionParser& parser)
       .action("store")
       .choices({"on", "off"})
       .set_default("off")
-      .help("Sparking mode: Smooth Motion, in-between frames for 30 fps scenes (frame "
-            "interpolation; adds about one frame of delay)");
+      .help("Ignored: Smooth Motion (frame interpolation) was removed, Tenkaichi 3 has 60 FPS "
+            "(Beta) instead (accepted so an older launcher still starts Dolphin)");
   parser.add_option("--window")
       .dest("window")
       .action("store")

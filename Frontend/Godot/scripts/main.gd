@@ -996,6 +996,7 @@ func is_ingame_menu_open() -> bool:
 const OPENING_DIRS := ["opening", "res://opening"]   # (the first one is under SparkingData)
 
 var _splash: Control = null
+var _splash_layer: CanvasLayer = null   # (above everything: the menu is built under it)
 var _splash_tween: Tween
 var _opening: VideoStreamPlayer = null
 
@@ -1020,11 +1021,14 @@ func _show_splash() -> void:
 		return
 	var stream := VideoStreamTheora.new()
 	stream.file = path
+	_splash_layer = CanvasLayer.new()
+	_splash_layer.layer = 100
+	add_child(_splash_layer)
 	_splash = ColorRect.new()
 	_splash.color = Color.BLACK
 	_splash.mouse_filter = Control.MOUSE_FILTER_STOP
 	Style.place(_splash, 0, 0, 1280, 720)
-	add_child(_splash)
+	_splash_layer.add_child(_splash)
 	# The video fills the window, keeping its shape (black bars if it isn't 16:9).
 	var box := AspectRatioContainer.new()
 	box.ratio = 16.0 / 9.0
@@ -1065,7 +1069,8 @@ func _end_splash() -> void:
 	if _opening:
 		_opening.stop()
 		_opening = null
-	_splash.queue_free()
+	_splash_layer.queue_free()
+	_splash_layer = null
 	_splash = null
 	Music.play(music_for_stack())
 
