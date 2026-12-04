@@ -61,6 +61,9 @@ constexpr u32 HLE_TRAMPOLINE_ADDRESS = INSTALLER_END_ADDRESS - 4;
 constexpr u32 MAGIC_GAMEID = 0xD01F1BAD;
 
 size_t CountEnabledCodes();
+// Dolphin-Sparking: the names of the active codes (PatchEngine turns on the [OnFrame] patch of the
+// same name: a code too big for the code handler's space, see PatchEngine::LoadPatches).
+std::vector<std::string> ActiveCodeNames();
 void SetActiveCodes(std::span<const GeckoCode> gcodes, const std::string& game_id, u16 revision);
 void SetSyncedCodesAsActive();
 void UpdateSyncedCodes(std::span<const GeckoCode> gcodes);

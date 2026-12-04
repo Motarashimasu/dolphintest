@@ -122,6 +122,7 @@ var defaults := {
 		"vsync": false,
 		"antialiasing": "off",           # ANTIALIASING
 		"fxaa": false,                   # FXAA: Dolphin's post-processing shader (Sys/Shaders/FXAA.glsl)
+		"fps60": false,                  # 60 FPS (Beta), offline (Tenkaichi 3 PAL: RDSPAF.ini's patch)
 		"anisotropy": -1,                # -1 = the game's own, 0..4 = 1x..16x
 		"texture_filtering": 0,          # 0 default, 1 nearest, 2 linear
 		"output_resampling": 0,          # OUTPUT_RESAMPLING
@@ -661,6 +662,15 @@ func battle_hud_available() -> bool:
 	return String(GAME.get("id", "")) == "RDSPAF"
 
 
+## Video Settings > 60 FPS (Beta): offline. Online the lobby's host switches it for everyone
+## (a lobby code). Tenkaichi 3 PAL only: the Gecko code switches RDSPAF.ini's [OnFrame] patch.
+const FPS60 := "60 FPS (Beta)"
+
+
+func fps60_available() -> bool:
+	return String(GAME.get("id", "")) == "RDSPAF"
+
+
 func solo_args(training_display := true) -> PackedStringArray:
 	var a := common_args()
 	# Score bar offline only if the player wants it.
@@ -673,6 +683,8 @@ func solo_args(training_display := true) -> PackedStringArray:
 	var extra: Array = []
 	if not get_value("options", "battle_hud") and battle_hud_available():
 		extra.append(HIDE_BATTLE_HUD)
+	if get_value("video", "fps60") and fps60_available():
+		extra.append(FPS60)
 	if gecko_custom(GAME["id"]):
 		var codes: Array = gecko_enabled(GAME["id"]) + extra
 		if codes.is_empty():

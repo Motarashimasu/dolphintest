@@ -1599,6 +1599,14 @@ func _tour() -> void:
 	top().on_value("fxaa", true)
 	check("FXAA on reaches Dolphin", "Graphics.Enhancements.PostProcessingShader=FXAA" in " ".join(Settings.video_args()))
 	top().on_value("fxaa", false)
+	# 60 FPS (Beta): Tenkaichi 3 PAL offline, its Gecko code on top of the others.
+	check("60 FPS (Beta) row, off at first", not top().list.row("fps60").is_empty() and not Settings.get_value("video", "fps60"))
+	top().on_value("fps60", true)
+	var fps_args := " ".join(Settings.solo_args())
+	check("60 FPS on: its code goes to Dolphin offline (Tenkaichi 3 PAL)",
+			Settings.fps60_available() == ("60 FPS (Beta)" in fps_args))
+	top().on_value("fps60", false)
+	check("60 FPS off: no code", not "60 FPS (Beta)" in " ".join(Settings.solo_args()))
 	top().on_value("antialiasing", "ssaa4")
 	top().on_value("anisotropy", 4)
 	top().on_value("vsync", true)

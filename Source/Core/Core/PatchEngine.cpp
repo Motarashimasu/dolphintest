@@ -202,6 +202,19 @@ void LoadPatches()
                                     sconfig.GetRevision());
   }
 
+  // Dolphin-Sparking: an [OnFrame] patch is on when the Gecko code of the same name is (a marker
+  // code: "$60 FPS (Beta)" in RDSPAF.ini). So a patch far bigger than the Gecko code handler's
+  // space follows the codes' own on/off (launcher options, netplay lobby codes, synced to every
+  // player) and is applied at boot and every frame like any game patch.
+  {
+    const std::vector<std::string> gecko_names = Gecko::ActiveCodeNames();
+    for (Patch& patch : s_on_frame)
+    {
+      if (std::ranges::find(gecko_names, patch.name) != gecko_names.end())
+        patch.enabled = true;
+    }
+  }
+
   const size_t enabled_patch_count =
       std::ranges::count_if(s_on_frame, [](const Patch& patch) { return patch.enabled; });
   if (enabled_patch_count > 0)

@@ -373,6 +373,33 @@ def main():
         w.wait_for("exit")
         w.proc.wait(timeout=20)
 
+        print("game patches switched by a Gecko code of the same name (60 FPS (Beta))")
+        with open(os.path.join(user_dir("watch"), "GameSettings", f"{game_id}.ini"), "w") as f:
+            f.write("[Gecko]\n"
+                    "$Linked Patch\nE0000000 80008000\n"
+                    "$Other Code\nE0000000 80008000\n"
+                    "[Gecko_Enabled]\n$Linked Patch\n"
+                    "[OnFrame]\n"
+                    "$Linked Patch\n0x80001030:dword:0x12345678\n"
+                    "$Other Code\n0x80001034:dword:0x87654321\n"
+                    "[Sparking.Watch]\n"
+                    "linked = u32 0x80001030\n"
+                    "other = u32 0x80001034\n")
+        w = Instance("linked", [exe, *common, "--sparking", "-u", user_dir("watch"),
+                                "--nand", nands["solo"], "-e", dol])
+        w.send("hello")
+        w.wait_for("watches_loaded")
+        end = time.time() + 15
+        while time.time() < end and not any(e["event"] == "watch" and e["name"] == "linked"
+                                            and e["value"] == 0x12345678 for e in w.history):
+            time.sleep(0.2)
+        vals = {e["name"]: e["value"] for e in w.history if e["event"] == "watch"}
+        check(f"[OnFrame] patch on with its Gecko code, the other one off {vals}",
+              vals.get("linked") == 0x12345678 and vals.get("other") != 0x87654321)
+        w.send("quit")
+        w.wait_for("exit")
+        w.proc.wait(timeout=20)
+
         print("round counting (temporary HUD score bar + round_result event)")
         with open(os.path.join(user_dir("watch"), "GameSettings", f"{game_id}.ini"), "w") as f:
             f.write("[Sparking.Watch]\n"

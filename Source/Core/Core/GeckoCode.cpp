@@ -51,6 +51,16 @@ static std::vector<GeckoCode> s_synced_codes;
 static std::mutex s_active_codes_lock;
 static std::atomic<bool> s_reinstall_on_load{true};  // Sparking (see DoState)
 
+std::vector<std::string> ActiveCodeNames()
+{
+  std::lock_guard lk(s_active_codes_lock);
+  std::vector<std::string> names;
+  names.reserve(s_active_codes.size());
+  for (const GeckoCode& code : s_active_codes)
+    names.push_back(code.name);
+  return names;
+}
+
 size_t CountEnabledCodes()
 {
   if (!Config::AreCheatsEnabled())

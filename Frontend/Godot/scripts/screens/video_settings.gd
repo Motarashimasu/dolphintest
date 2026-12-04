@@ -44,6 +44,8 @@ func build_rows() -> Array:
 			"value": Settings.get_value("video", "antialiasing"),
 			"desc": "Smooths jagged edges. MSAA is lighter; SSAA is sharper but much heavier.\nOnly your screen: it can't desync an online match."},
 		_toggle("fxaa", "FXAA", "Smooths jagged edges on the finished picture: very light, a little softer.\nWorks on top of the anti-aliasing above. Only your screen."),
+		_toggle("fps60", "60 FPS (Beta)", "The game at 60 frames a second, with bug fixes and without the Wii's frame of delay.\nOffline (Tenkaichi 3). Online, the lobby's host switches it for everyone.")
+			.merged({"disabled": not Settings.fps60_available()}),
 		{"type": "choice", "key": "anisotropy", "label": "Anisotropic filtering",
 			"values": Settings.ANISOTROPY, "names": Settings.ANISOTROPY_NAMES,
 			"value": Settings.get_value("video", "anisotropy"),
