@@ -520,8 +520,10 @@ only a full terminator (`E0000000 80008000`) switches the `[OnFrame]` patch of t
 (PatchEngine, Dolphin-Sparking), so it follows the codes' own on/off: launcher options
 (`[Sparking.OptionCodes]`), netplay lobby codes (synced to every player). `60 FPS (Beta)`
 (RDSPAF) is one: 1084 words from the 60FPS BETA PATCH 1 (geckopatcher, a main.dol diff) applied to
-the vanilla PAL main.dol, without its D-pad menus, 4K outlines, 4K bloom, 16:9 3D and PAL60 (ours
-do those). Video Settings > 60 FPS (Beta) offline; the host's lobby toggle online.
+the vanilla PAL main.dol, without its D-pad menus, 4K outlines, 4K bloom, 16:9 3D (ours do those)
+and with our PAL60 video mode instead of its own. Normal speed: PAL60 alone runs the game's 50 Hz
+logic at 60 Hz (120%); the patch retimes it for 60 Hz. Video Settings > 60 FPS (Beta) offline;
+the host's lobby toggle online.
 
 BT3 NTSC-J (`RDSJAF`, Sparking! METEOR) ships the user's Rev1 codes `In-Game Controls Fix To Match
 Playstation 2 Layout`, `Menu Controls Fix To Match Playstation 2 Layout` (Confirm = B, Back = Y)
