@@ -452,6 +452,15 @@ a match, the rewind length "R n" (also on the HUD bar). The engine is still call
   Past it the game waits for the late input instead of guessing on: as many fields as this PC
   re-runs, plus a load, within 90 ms (`(90 - load_ms) / ms_per_field`, 3-12; 6 until measured).
   A short wait shows less than a long re-run (the first logs: 5-7 field rewinds froze 100-380 ms).
+- Speed measurement: only rewinds of 2+ fields count (a 1-field re-run is mostly fixed costs),
+  and a PC's speed is the median of its last 7 (one window alone varied 7-21 ms per field on
+  the same PC); that median is what `neospeed` sends and the rewind cap uses.
+- Time sync (each PC its own): a PC that waits for the others' inputs on 15+ of a window's 60
+  fields (it runs ahead of them, or they can't keep full speed) runs at 98.5% speed until two
+  windows in a row have 2 waits or fewer, instead of stalling on every field (a log: 22 s of a
+  wait on each field, rollback unused). Not judged in the first 5 s of a match. Event
+  `{"event":"neocode_sync","slow":true|false,"stalls":n}` (also in the rollback logs). The
+  speed only changes while it's 100% (or the time sync's own 98.5%). Test hook: `test_speed <pct>`.
 - Rollback match logs (launcher): every match played with rollback on writes
   `SparkingData/logs/rollback_<date>_<time>.jsonl`: a header (mode, role, Battle Lounge, the PC),
   then the NEOcode stats, `neocode_speed`, buffer choices, checksum checks / diffs, rounds, and

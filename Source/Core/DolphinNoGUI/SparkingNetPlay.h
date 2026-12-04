@@ -467,6 +467,15 @@ private:
   // NEOcode: this PC's re-run speed, smoothed (the rewind cap). CPU thread (stats callback).
   double m_neo_local_per = 0;
   double m_neo_local_load = 0;
+  // The last re-run speeds measured (rewinds of 2+ fields): their median is this PC's speed
+  // (one window alone is noisy: 7 to 21 ms per field on the same PC in the logs).
+  std::vector<std::pair<double, double>> m_neo_speed_samples;  // {ms per field, load ms}
+  // Time sync: this PC ran ahead of the others (it waited for their inputs on most fields),
+  // so it runs a little slower until it's back in step. CPU thread (stats callback).
+  u64 m_neo_prev_stalls = 0;
+  int m_neo_calm_windows = 0;
+  bool m_neo_slowed = false;
+  void NeoSyncSet(bool slow, u64 stalls);
 };
 
 }  // namespace Sparking

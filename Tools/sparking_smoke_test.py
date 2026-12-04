@@ -1860,6 +1860,18 @@ def neocode_check(exe, work):
         for inst, seed in ((host, 1), (joiner, 2)):
             inst.send(f"test_input {seed}")
             inst.send("test_lag 150")
+        # Time sync: the joiner's inputs come in far too late to guess past (here: 400 ms of fake
+        # lag, as when its PC can't keep full speed): the host waits for them on most fields, so
+        # it runs a little slower (98.5%); once they're on time again it goes back to full speed.
+        # (Not judged in the first 5 s of a match.)
+        joiner.send("test_lag 400")
+        slow = host.wait_for("neocode_sync", lambda e: e["slow"], timeout=40)
+        check(f"time sync: the host slows down while it waits on most fields ({slow['stalls']} waits in a second)",
+              slow["stalls"] >= 15)
+        joiner.send("test_lag 0")
+        back = host.wait_for("neocode_sync", lambda e: not e["slow"], timeout=40)
+        joiner.send("test_lag 150")
+        check("time sync: back to full speed once the waits stop", not back["slow"])
         for inst in (host, joiner):
             inst.wait_for("neocode_check", timeout=120)
             inst.wait_for("neocode_check", timeout=120)

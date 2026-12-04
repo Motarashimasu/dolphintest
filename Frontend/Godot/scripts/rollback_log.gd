@@ -11,7 +11,7 @@ extends RefCounted
 const CrashLog := preload("res://scripts/crash_log.gd")
 const KEEP := 30
 const EVENTS := ["game_starting", "game_booting", "game_started", "game_stopped", "netcode", "neocode",
-	"neocode_speed", "neocode_check", "neocode_diff", "buffer_changed", "buffer_auto", "buffer_mode",
+	"neocode_speed", "neocode_sync", "neocode_check", "neocode_diff", "buffer_changed", "buffer_auto", "buffer_mode",
 	"round_result", "match_result", "neo_budget", "exit", "crash", "boot_step"]
 
 var _file: FileAccess

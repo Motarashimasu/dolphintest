@@ -1259,6 +1259,8 @@ void NetPlaySession::OnGameEnded()
 
   m_game_running = false;
   StopAutoTicker();
+  if (m_neo_slowed)
+    NeoSyncSet(false, 0);
   m_got_stop_request = false;
   if (m_neocode_running)
   {
@@ -1288,6 +1290,9 @@ void NetPlaySession::BootGame(const std::string& filename,
     m_index->SetInGame(true);
   m_got_stop_request = false;
   m_game_running = true;
+  m_neo_prev_stalls = 0;
+  m_neo_calm_windows = 0;
+  m_neo_slowed = false;
   StartAutoTicker();   // (joiners too: the player list during the match)
   m_pending_boot = BootParameters::GenerateFromFile(
       filename, boot_session_data ? std::move(*boot_session_data) : BootSessionData());
@@ -1640,24 +1645,59 @@ NeoCode::Callbacks NetPlaySession::MakeNeoCodeCallbacks()
   cb.stats = [this](const NeoCode::Stats& stats) {
     // This PC's re-run speed (the longest re-run over the biggest rewind), for the host's
     // automatic minimum buffer: its own, and sent to it.
-    if (stats.rollback_fields > 0 && stats.resim_ms > 0 && m_client)
+    // Only rewinds of 2+ fields: a 1-field re-run is mostly fixed costs, not the speed.
+    if (stats.rollback_fields >= 2 && stats.resim_ms > 0 && m_client)
     {
-      const double per = stats.resim_ms / stats.rollback_fields;
+      m_neo_speed_samples.emplace_back(stats.resim_ms / stats.rollback_fields, stats.load_ms);
+      if (m_neo_speed_samples.size() > 7)
+        m_neo_speed_samples.erase(m_neo_speed_samples.begin());
+      std::vector<double> pers, loads;
+      for (const auto& [p, l] : m_neo_speed_samples)
+      {
+        pers.push_back(p);
+        if (l > 0)
+          loads.push_back(l);
+      }
+      const auto median = [](std::vector<double> v) {
+        if (v.empty())
+          return 0.0;
+        std::ranges::nth_element(v, v.begin() + v.size() / 2);
+        return v[v.size() / 2];
+      };
+      m_neo_local_per = median(pers);
+      if (!loads.empty())
+        m_neo_local_load = median(loads);
       // The rewind cap: as many fields as this PC re-runs (plus the load) within
       // NEO_MAX_FREEZE_MS; a later input makes the game wait for it instead. Logs: rewinds of
       // 5-7 fields froze 100-380 ms on a PC re-running a field in 15-33 ms.
       constexpr double NEO_MAX_FREEZE_MS = 90;
-      m_neo_local_per = m_neo_local_per > 0 ? m_neo_local_per * 0.7 + per * 0.3 : per;
-      if (stats.load_ms > 0)
-        m_neo_local_load = m_neo_local_load > 0 ? m_neo_local_load * 0.7 + stats.load_ms * 0.3 :
-                                                  stats.load_ms;
       NeoCode::SetMaxRewind(std::max(
           3, static_cast<int>((NEO_MAX_FREEZE_MS - m_neo_local_load) / m_neo_local_per)));
       if (m_server)
-        NoteNeoSpeed(m_client->GetLocalPlayerId(), per, stats.load_ms);
+        NoteNeoSpeed(m_client->GetLocalPlayerId(), m_neo_local_per, m_neo_local_load);
       else
-        SendControl(fmt::format("neospeed {:.2f} {:.2f}", per, stats.load_ms));
+        SendControl(fmt::format("neospeed {:.2f} {:.2f}", m_neo_local_per, m_neo_local_load));
     }
+    // Time sync. Waiting on most fields of a window (60 fields, ~1 s) while guessing is
+    // allowed means this PC is ahead of the others (or they can't keep full speed): run 1.5%
+    // slower until the waits stop (two calm windows), instead of stalling every field
+    // (a log: 22 s of a stall on each of 60 fields a second, rollback unused).
+    // (Not in the first 5 s: the match start always waits a few dozen times.)
+    if (stats.stalls >= m_neo_prev_stalls && stats.field >= 300)
+    {
+      const u64 stalled = stats.stalls - m_neo_prev_stalls;
+      if (!m_neo_slowed && stalled >= 15)
+      {
+        NeoSyncSet(true, stalled);
+      }
+      else if (m_neo_slowed)
+      {
+        m_neo_calm_windows = stalled <= 2 ? m_neo_calm_windows + 1 : 0;
+        if (m_neo_calm_windows >= 2)
+          NeoSyncSet(false, stalled);
+      }
+    }
+    m_neo_prev_stalls = stats.stalls;
     // R: game frames (2 fields) of the biggest re-run since the last stats.
     const int r = (stats.rollback_fields + 1) / 2;
     SetHudNeoR(r);
@@ -1683,6 +1723,24 @@ NeoCode::Callbacks NetPlaySession::MakeNeoCodeCallbacks()
     Emit("neocode", Json().Add("state", "failed").Add("reason", reason));
   };
   return cb;
+}
+
+// Time sync: this PC at 98.5% speed (slow) or back to normal. Any thread: the speed is set on
+// the host thread (CoreTiming reads it there), and only when nothing else changed it.
+static constexpr float NEO_SYNC_SLOW = 0.985f;
+
+void NetPlaySession::NeoSyncSet(bool slow, u64 stalls)
+{
+  m_neo_slowed = slow;
+  m_neo_calm_windows = 0;
+  Core::QueueHostJob([slow](Core::System&) {
+    const float now = Config::Get(Config::MAIN_EMULATION_SPEED);
+    if (slow && now == 1.0f)
+      Config::SetCurrent(Config::MAIN_EMULATION_SPEED, NEO_SYNC_SLOW);
+    else if (!slow && now == NEO_SYNC_SLOW)
+      Config::SetCurrent(Config::MAIN_EMULATION_SPEED, 1.0f);
+  });
+  Emit("neocode_sync", Json().Add("slow", slow).Add("stalls", static_cast<int64_t>(stalls)));
 }
 
 void NetPlaySession::ReleaseHeld(u64 until_ticks)
@@ -1876,6 +1934,8 @@ void NetPlaySession::OnTraversalStateChanged(Common::TraversalClient::State)
 void NetPlaySession::OnGameStartAborted()
 {
   m_game_running = false;
+  if (m_neo_slowed)
+    NeoSyncSet(false, 0);
   StopAutoTicker();
   m_koth_start_aborted = true;
   Emit("game_start_aborted");

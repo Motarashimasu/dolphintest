@@ -525,6 +525,13 @@ void HandleGameCommand(const Command& cmd, std::unique_ptr<Platform>& platform)
   }
   if (s_test_hooks && cmd.name == "test_crash")
     CrashForTest(cmd.arg);   // (crash reports: the smoke test)
+  if (s_test_hooks && cmd.name == "test_speed")   // (NEOcode time sync: a slower PC)
+  {
+    const int pct = std::clamp(std::atoi(cmd.arg.c_str()), 10, 200);
+    Config::SetCurrent(Config::MAIN_EMULATION_SPEED, pct / 100.0f);
+    Emit("test_speed", Json().Add("pct", pct));
+    return;
+  }
   if (s_test_hooks && cmd.name == "test_lag")
   {
     NetPlay::NetPlayClient::SetTestLag(std::atoi(cmd.arg.c_str()));
