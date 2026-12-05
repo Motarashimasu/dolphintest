@@ -46,6 +46,11 @@ constexpr std::array<const char*, 3> s_patch_type_strings{{
 }};
 
 static std::vector<Patch> s_on_frame;
+// Dolphin-Sparking: patches switched by a Gecko code of the same name, written once at boot
+// (and after a savestate file loads) instead of every frame, like a patched main.dol: they may
+// hold the patch's own variables (60 FPS (Beta) keeps counters and flags in its new code, which a
+// write every frame would reset).
+static std::vector<Patch> s_on_boot;
 static std::vector<std::size_t> s_on_frame_memory;
 static std::mutex s_on_frame_memory_mutex;
 
@@ -205,18 +210,23 @@ void LoadPatches()
   // Dolphin-Sparking: an [OnFrame] patch is on when the Gecko code of the same name is (a marker
   // code: "$60 FPS (Beta)" in RDSPAF.ini). So a patch far bigger than the Gecko code handler's
   // space follows the codes' own on/off (launcher options, netplay lobby codes, synced to every
-  // player) and is applied at boot and every frame like any game patch.
+  // player). It's written at boot only (s_on_boot), not every frame.
   {
     const std::vector<std::string> gecko_names = Gecko::ActiveCodeNames();
+    s_on_boot.clear();
     for (Patch& patch : s_on_frame)
     {
-      if (std::ranges::find(gecko_names, patch.name) != gecko_names.end())
-        patch.enabled = true;
+      if (std::ranges::find(gecko_names, patch.name) == gecko_names.end())
+        continue;
+      s_on_boot.push_back(patch);
+      s_on_boot.back().enabled = true;
+      patch.enabled = false;
     }
   }
 
   const size_t enabled_patch_count =
-      std::ranges::count_if(s_on_frame, [](const Patch& patch) { return patch.enabled; });
+      std::ranges::count_if(s_on_frame, [](const Patch& patch) { return patch.enabled; }) +
+      s_on_boot.size();
   if (enabled_patch_count > 0)
   {
     OSD::AddMessage(fmt::format("{} game patch(es) enabled", enabled_patch_count),
@@ -334,6 +344,15 @@ static void ApplyStartupPatches(Core::System& system)
   }
 
   ApplyPatches(guard, s_on_frame);
+  ApplyPatches(guard, s_on_boot);
+}
+
+void ApplyBootPatches(Core::System& system)
+{
+  if (s_on_boot.empty())
+    return;
+  Core::CPUThreadGuard guard(system);
+  ApplyPatches(guard, s_on_boot);
 }
 
 bool ApplyFramePatches(Core::System& system)
@@ -369,6 +388,7 @@ bool ApplyFramePatches(Core::System& system)
 void Shutdown()
 {
   s_on_frame.clear();
+  s_on_boot.clear();
   ActionReplay::ApplyCodes({}, "", 0);
   Gecko::Shutdown();
 }

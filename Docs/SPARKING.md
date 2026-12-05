@@ -517,7 +517,9 @@ control layout, PAL60, outlines, 16:9, soft reset, World Tournament stages = on 
 
 Patches too big for Gecko codes (the code handler has ~6 KB for every code): a Gecko code with
 only a full terminator (`E0000000 80008000`) switches the `[OnFrame]` patch of the same name
-(PatchEngine, Dolphin-Sparking), so it follows the codes' own on/off: launcher options
+(PatchEngine, Dolphin-Sparking), written once at boot and after a state file loads, not every
+frame (like a patched main.dol: a patch's new code may keep its variables in itself), so it
+follows the codes' own on/off: launcher options
 (`[Sparking.OptionCodes]`), netplay lobby codes (synced to every player). `60 FPS (Beta)`
 (RDSPAF) is one: 1084 words from the 60FPS BETA PATCH 1 (geckopatcher, a main.dol diff) applied to
 the vanilla PAL main.dol, without its D-pad menus, 4K outlines, 4K bloom, 16:9 3D (ours do those)

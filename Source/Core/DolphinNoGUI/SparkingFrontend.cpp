@@ -43,6 +43,7 @@
 #include "Core/DolphinAnalytics.h"
 #include "Core/NetPlayClient.h"
 #include "Core/NetPlayProto.h"
+#include "Core/PatchEngine.h"
 #include "Core/State.h"
 #include "Core/System.h"
 #include "DolphinNoGUI/Platform.h"
@@ -1310,6 +1311,9 @@ void InitFromOptions(const optparse::Values& options)
                      std::atoi(static_cast<const char*>(options.get("menu_hold_ms"))));
     }
     State::SetOnAfterLoadCallback([] {
+      // A state file (a battle state saved without them): the boot-time game patches again.
+      if (State::LastLoadSucceeded())
+        PatchEngine::ApplyBootPatches(Core::System::GetInstance());
       if (State::LastLoadSucceeded())
         Emit("state_applied");
       else

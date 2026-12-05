@@ -61,6 +61,10 @@ void AddMemoryPatch(std::size_t index);
 void RemoveMemoryPatch(std::size_t index);
 
 bool ApplyFramePatches(Core::System& system);
+// Dolphin-Sparking: write the patches switched by a Gecko code of the same name again (they're
+// written once at boot, not every frame): after a savestate file loads (a netplay battle state was
+// saved without them).
+void ApplyBootPatches(Core::System& system);
 void Shutdown();
 void Reload(Core::System& system);
 

@@ -396,6 +396,13 @@ def main():
         vals = {e["name"]: e["value"] for e in w.history if e["event"] == "watch"}
         check(f"[OnFrame] patch on with its Gecko code, the other one off {vals}",
               vals.get("linked") == 0x12345678 and vals.get("other") != 0x87654321)
+        # Written once at boot, not every frame (the patch's own variables must keep the game's
+        # values: 60 FPS (Beta) counts frames in its new code).
+        w.send("poke 80001030 00000042")
+        w.wait_for("poked")
+        time.sleep(2)
+        last = [e["value"] for e in w.history if e["event"] == "watch" and e["name"] == "linked"][-1]
+        check(f"the linked patch isn't written again every frame (0x{last:08X})", last == 0x42)
         w.send("quit")
         w.wait_for("exit")
         w.proc.wait(timeout=20)
