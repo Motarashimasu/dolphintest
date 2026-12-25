@@ -1,5 +1,5 @@
 <?php
-// The website's front page: what the collection is, the three downloads (config.php
+// The website's front page: what the collection is, the four downloads (config.php
 // "downloads"), players online, the top of the leaderboard and the board's latest topics.
 // index.php?mode=...&region=... (the launcher's leaderboard link) shows the leaderboard.
 if (isset($_GET['mode']) || isset($_GET['region'])) {
@@ -8,15 +8,16 @@ if (isset($_GET['mode']) || isset($_GET['region'])) {
 }
 require_once __DIR__ . '/site.php';
 
-/** The downloads from config.php, three of them (missing ones: "coming soon"). */
+/** The downloads from config.php, four of them (missing ones: "coming soon"). */
 function site_downloads(): array
 {
     $list = cfg()['downloads'] ?? [];
     $defaults = [['label' => 'Windows', 'note' => 'Installer for Windows 10 / 11'],
                  ['label' => 'Linux', 'note' => 'For Linux and Steam Deck'],
-                 ['label' => 'Portable', 'note' => 'Windows, no install (zip)']];
+                 ['label' => 'Portable', 'note' => 'Windows, no install (zip)'],
+                 ['label' => 'Mac', 'note' => 'For macOS 11 or newer (Apple Silicon and Intel)']];
     $out = [];
-    for ($i = 0; $i < 3; $i++) {
+    for ($i = 0; $i < 4; $i++) {
         $d = is_array($list[$i] ?? null) ? $list[$i] : [];
         $ready = trim((string)($d['url'] ?? '')) !== '' || trim((string)($d['r2'] ?? '')) !== '';
         $out[] = ['label' => (string)($d['label'] ?? $defaults[$i]['label']),
@@ -103,7 +104,7 @@ if ($topic_rows === '') {
 $style = <<<CSS
 .hero{text-align:center;padding:26px 0 8px}.hero h1.big{font-size:58px;margin:10px 0 16px}
 .lead{max-width:720px;margin:0 auto;color:#d9eef4;font-size:18px}
-.dls{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 10px}
+.dls{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0 10px}
 .dl{background:var(--panel);border:3px solid var(--edge);border-radius:14px;padding:18px;text-align:center}
 .dl h3{font-size:22px;color:var(--gold)}.dl p{margin:4px 0 14px}
 .btn.big{padding:11px 26px;border-radius:10px;font-size:18px}.btn.off{background:var(--panel2);border-color:var(--line);color:var(--muted);cursor:default}
@@ -111,6 +112,7 @@ $style = <<<CSS
 .list{list-style:none;padding:0;margin:0}.list li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border-bottom:none}.list .rk{width:22px;color:var(--gold);font-weight:bold}.list .n{margin-left:auto}
 ul.list li{flex-direction:column;align-items:flex-start;gap:0}
+@media (max-width:1000px){.dls{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){.dls,.cols{grid-template-columns:1fr}.hero h1.big{font-size:40px}}
 CSS;
 site_page(SITE_NAME, 'index.php', $body, $style);

@@ -204,6 +204,30 @@ static func last_used_keys() -> Array:
 	return parse_ini(FileAccess.get_file_as_string(path)).get("GCPad1", [])
 
 
+## Linux / Mac have no XInput: an Xbox preset's "XInput/N/Gamepad" becomes the connected Xbox pad
+## through SDL ("SDL/N/Xbox Series X Controller"). Dolphin's SDL pads answer to XInput's button
+## and axis names, so only the device changes. Windows (or no pad connected): as it is.
+static func for_this_system(keys: Array, os_name := OS.get_name(), pads := connected_pads()) -> Array:
+	if os_name == "Windows":
+		return keys
+	var out: Array = []
+	for kv in keys:
+		var parts := String(kv[1]).split("/")
+		if kv[0] == "Device" and parts.size() >= 3 and parts[0] == "XInput" and parts[1].is_valid_int():
+			var pad := ""
+			for name in pads:
+				if "xbox" in name.to_lower() or "xinput" in name.to_lower():
+					pad = name
+					break
+			if pad == "" and not pads.is_empty():
+				pad = pads[0]
+			if pad != "":
+				out.append(["Device", "SDL/%s/%s" % [parts[1], pad]])
+				continue
+		out.append(kv)
+	return out
+
+
 ## Writes a preset into GCPadNew.ini as [GCPad1]; other sections (ports 2-4) are kept.
 static func apply(preset: Dictionary) -> bool:
 	if preset.is_empty():
@@ -212,7 +236,7 @@ static func apply(preset: Dictionary) -> bool:
 	var path := gcpad_path()
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var ini := parse_ini(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
-	var sections := {"GCPad1": preset["keys"]}
+	var sections := {"GCPad1": for_this_system(preset["keys"])}
 	for s in ini:
 		if s != "GCPad1":
 			sections[s] = ini[s]
@@ -314,7 +338,7 @@ static func set_p2_device(device: String) -> void:
 ## Player 2's mapping: the chosen preset's buttons (Player 1's own when "Same", or when that
 ## preset is gone), on Player 2's controller.
 static func p2_keys() -> Array:
-	var keys := p2_keys_base()
+	var keys := for_this_system(p2_keys_base())
 	var device := p2_device()
 	if device == "":
 		device = next_device(_value(keys, "Device"))

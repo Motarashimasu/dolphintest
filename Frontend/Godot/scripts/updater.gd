@@ -74,18 +74,20 @@ func platform() -> String:
 	var forced := String(Settings.get_value("update", "platform"))
 	if forced != "":
 		return forced
+	if OS.get_name() == "macOS":
+		return "macos"
 	return "linux" if OS.get_name() in ["Linux", "FreeBSD", "NetBSD", "OpenBSD", "BSD"] else "windows"
 
 
-## Linux: files that must be runnable (the launcher, Dolphin's programs). Windows doesn't keep
-## Linux's "executable" mark, so it's set here after every update by name.
+## Linux and Mac: files that must be runnable (the launcher, Dolphin's programs). Windows doesn't
+## keep the "executable" mark, so it's set here after every update by name.
 static func is_executable(rel: String) -> bool:
-	return rel.ends_with(".x86_64") or rel.ends_with(".sh") \
+	return rel.ends_with(".x86_64") or rel.ends_with(".sh") or ".app/Contents/MacOS/" in rel \
 			or (rel.begins_with("Dolphin/") and rel.count("/") == 1 and not "." in rel.get_file())
 
 
 func _make_executable(rel: String) -> void:
-	if platform() == "linux" and is_executable(rel) and FileAccess.file_exists(root().path_join(rel)):
+	if platform() in ["linux", "macos"] and is_executable(rel) and FileAccess.file_exists(root().path_join(rel)):
 		FileAccess.set_unix_permissions(root().path_join(rel), 493)   # rwxr-xr-x
 
 
@@ -101,7 +103,7 @@ func root() -> String:
 	if forced != "":
 		return forced
 	if OS.has_feature("template") and not OS.has_feature("editor"):
-		return OS.get_executable_path().get_base_dir()
+		return Settings.install_dir_of(OS.get_executable_path())   # (Mac: the folder holding the .app)
 	return ""
 
 
@@ -598,7 +600,7 @@ func _install(m: Dictionary, need: Array, pack := "") -> String:
 	for f in need:
 		var rel := String(f["path"])
 		var staged := _staging().path_join(String(f["sha256"]))
-		if self_files.has(rel) or not _replace(staged, root().path_join(rel)):
+		if _is_own(self_files, rel) or not _replace(staged, root().path_join(rel)):
 			pending[rel] = staged
 		else:
 			_make_executable(rel)
@@ -611,7 +613,7 @@ func _install(m: Dictionary, need: Array, pack := "") -> String:
 		_to_state("up_to_date")
 		return state
 	for rel in _removed(m):
-		if not self_files.has(rel):
+		if not _is_own(self_files, rel):
 			DirAccess.remove_absolute(root().path_join(rel))
 	if pending.is_empty():
 		_save_installed(m, pending)
@@ -659,7 +661,19 @@ func _clear_restart_mark() -> void:
 		DirAccess.remove_absolute(_restart_mark_path())
 
 
-## The launcher's own files, relative to the install folder: its .exe and its .pck.
+## One of the launcher's own files (_own_files): on a Mac, anything inside its .app (the program,
+## its .pck, its signature) waits for the restart, so the bundle is never half old, half new.
+static func _is_own(own: Dictionary, rel: String) -> bool:
+	if own.has(rel):
+		return true
+	for k in own:
+		if String(k).ends_with(".app/") and rel.begins_with(String(k)):
+			return true
+	return false
+
+
+## The launcher's own files, relative to the install folder: its .exe and its .pck (Mac: its
+## .app, as "<name>.app/").
 func _own_files() -> Dictionary:
 	var out := {}
 	for rel in own_files_override:
@@ -667,6 +681,11 @@ func _own_files() -> Dictionary:
 	if not own_files_override.is_empty():
 		return out
 	var exe := OS.get_executable_path()
+	if exe.get_base_dir().ends_with(".app/Contents/MacOS"):
+		var app := exe.get_base_dir().get_base_dir().get_base_dir()
+		if app.begins_with(root() + "/"):
+			out[app.substr(root().length() + 1) + "/"] = true
+		return out
 	for p in [exe, exe.get_basename() + ".pck"]:
 		if p.begins_with(root() + "/"):
 			out[p.substr(root().length() + 1)] = true

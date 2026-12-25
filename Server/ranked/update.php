@@ -12,8 +12,9 @@
 // This server never reads the bucket: it only signs links (AWS Signature Version 4, which R2
 // speaks) with a read-only R2 token from config.php. The launcher downloads from Cloudflare.
 //
-//   GET/POST update.php?action=check[&platform=linux] -> {"ok", "manifest_url", "expires"}
-//            (each platform has its own list: manifest.json = Windows, manifest-linux.json = Linux)
+//   GET/POST update.php?action=check[&platform=linux|macos] -> {"ok", "manifest_url", "expires"}
+//            (each platform has its own list: manifest.json = Windows, manifest-linux.json = Linux,
+//             manifest-macos.json = Mac)
 //   POST     update.php?action=files  {"files": [<sha256>, ...]} (at most 400)
 //                                                    -> {"ok", "urls": {<sha256>: <url>}, "expires"}
 // Both need the X-Sparking-Token header (banned players still get updates).
@@ -21,7 +22,8 @@ require __DIR__ . '/lib.php';
 
 const UPDATE_LINK_SECONDS = 900;    // a link works this long (a download that started goes on)
 const UPDATE_FILES_MAX = 400;
-const UPDATE_PLATFORMS = ['windows' => 'manifest.json', 'linux' => 'manifest-linux.json'];
+const UPDATE_PLATFORMS = ['windows' => 'manifest.json', 'linux' => 'manifest-linux.json',
+                          'macos' => 'manifest-macos.json'];
 
 /** The R2 settings from config.php, or a 503 when updates aren't set up. */
 function r2(): array

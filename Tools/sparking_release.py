@@ -4,6 +4,7 @@
     python Tools/sparking_release.py keygen  <folder>
     python Tools/sparking_release.py publish <build folder> --config release.json --version 206
     python Tools/sparking_release.py publish <linux build> --config release.json --version 206 --platform linux
+    python Tools/sparking_release.py publish <mac build> --config release.json --version 206 --platform macos
     python Tools/sparking_release.py prune   --config release.json        (old builds' files)
 
 Pure Python 3.9+, no packages. See Docs/UPDATES.md for the whole setup.
@@ -432,7 +433,16 @@ PLATFORMS = {
     "linux": {"manifest": "manifest-linux.json", "archive": "manifests/linux-{build}.json", "suffix": "_linux",
               "include": ["*.x86_64", "*.pck", "Dolphin/**", "SparkingData/states/*",
                           "SparkingData/textures/**", "SparkingData/discs/**", NETPLAY_SAVES]},
+    # Mac: the launcher is a .app (its program and .pck inside), Dolphin a plain folder (Docs/MACOS.md).
+    "macos": {"manifest": "manifest-macos.json", "archive": "manifests/macos-{build}.json", "suffix": "_macos",
+              "include": ["*.app/**", "Dolphin/**", "SparkingData/states/*",
+                          "SparkingData/textures/**", "SparkingData/discs/**", NETPLAY_SAVES]},
 }
+
+
+def mac_launcher(app_name: str) -> str:
+    """"X.app" -> "X.app/Contents/MacOS/X": the program inside a Mac launcher's bundle."""
+    return f"{app_name}/Contents/MacOS/{app_name[:-4]}"
 
 
 # Optional downloads (see "packs" above): id -> name shown in the launcher, files.
@@ -463,6 +473,10 @@ def platform_settings(cfg: dict, platform: str) -> tuple[list, list, str]:
     launcher = cfg.get("launcher" + sfx, "")
     if not launcher and platform == "linux" and cfg.get("launcher", "").endswith(".exe"):
         launcher = cfg["launcher"][:-4] + ".x86_64"
+    if not launcher and platform == "macos" and cfg.get("launcher", "").endswith(".exe"):
+        launcher = mac_launcher(cfg["launcher"][:-4] + ".app")
+    if platform == "macos" and launcher.endswith(".app"):
+        launcher = mac_launcher(launcher)
     return include, exclude or [], launcher
 
 
@@ -494,6 +508,8 @@ def cmd_publish(args) -> None:
                          f"\"launcher{PLATFORMS[args.platform]['suffix']}\").")
     if args.platform == "linux" and any(f["path"].endswith(".exe") for f in files):
         raise SystemExit("A .exe in a Linux build: is this the Windows build folder? (--platform)")
+    if args.platform == "macos" and any(f["path"].endswith((".exe", ".x86_64")) for f in files):
+        raise SystemExit("A .exe / .x86_64 in a Mac build: is this the right build folder? (--platform)")
     if args.platform == "windows" and any(f["path"].endswith(".x86_64") for f in files):
         raise SystemExit("A .x86_64 in a Windows build: is this the Linux build folder? (--platform linux)")
     total = sum(f["size"] for f in files)

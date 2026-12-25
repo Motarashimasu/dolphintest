@@ -39,7 +39,7 @@ return [
     // 'r2_bucket' => '',
     // 'update_prefix' => '',      // a folder inside the bucket, if the release script uses one
 
-    // The website's three download buttons (index.php; download.php counts the clicks, see
+    // The website's four download buttons (index.php; download.php counts the clicks, see
     // admin.php > Support). Each one is a link ("url") or a file in the R2 bucket above ("r2":
     // its name in the bucket; every click gets a link that works for 10 minutes). One with
     // neither shows "Coming soon". "version" and "size" are only shown under the name.
@@ -48,6 +48,8 @@ return [
     //      'url' => 'https://example.com/SparkingSetup.exe'],
     //     ['label' => 'Linux', 'note' => 'For Linux and Steam Deck', 'r2' => 'installers/Sparking-linux.tar.gz'],
     //     ['label' => 'Portable', 'note' => 'Windows, no install (zip)'],
+    //     ['label' => 'Mac', 'note' => 'For macOS 11 or newer (Apple Silicon and Intel)',
+    //      'r2' => 'installers/Sparking-macos.zip'],
     // ],
 
     // The Cloudflare mirror (Server/cloudflare-worker): the same long random password as the

@@ -70,7 +70,7 @@ var GAME: Dictionary:
 		g["path"] = copy_path(game, v)
 		return g
 
-const RENDERERS := ["Vulkan", "OGL", "D3D12", "D3D"]       # Dolphin -v names (D3D: Windows only)
+const RENDERERS := ["Vulkan", "OGL", "D3D12", "D3D", "Metal"]   # Dolphin -v names (D3D: Windows, Metal: Mac)
 ## Anti-aliasing: Dolphin's MSAA sample count, SSAA on top.
 const ANTIALIASING := ["off", "msaa2", "msaa4", "msaa8", "ssaa2", "ssaa4", "ssaa8"]
 const ANTIALIASING_NAMES := ["Off", "2x MSAA", "4x MSAA", "8x MSAA", "2x SSAA", "4x SSAA", "8x SSAA"]
@@ -90,7 +90,7 @@ const CC_DISPLAY_GAMMA_NAMES := ["sRGB", "2.2", "2.4"]
 const HDR_PAPER_WHITES := [80, 120, 203, 300, 400, 500]
 const SHADER_MODES := [0, 1, 2, 3]
 const SHADER_MODE_NAMES := ["Specialized", "Exclusive Ubershaders", "Hybrid Ubershaders", "Skip Drawing"]
-const RENDERER_NAMES := ["Vulkan", "OpenGL", "Direct3D 12", "Direct3D 11"]
+const RENDERER_NAMES := ["Vulkan", "OpenGL", "Direct3D 12", "Direct3D 11", "Metal"]
 const RESOLUTIONS := [1, 2, 3, 4, 6]                            # internal resolution multiplier
 const RESOLUTION_NAMES := ["480p (1x, native)", "720p (2x)", "1080p (3x)", "1440p (4x)", "4K (6x)"]
 const WINDOW_SIZES := ["1280x720", "1600x900", "1920x1080", "2560x1440",
@@ -254,11 +254,35 @@ func forget_this_pc_only() -> void:
 	_cfg.set_value("paths", "setup_done", false)
 
 
-## The folder the launcher runs from (the project folder when run from the editor).
+## The folder the launcher runs from (the project folder when run from the editor). On a Mac, the
+## folder holding the .app (next to Dolphin and SparkingData), not the program inside it.
 func app_dir() -> String:
 	if OS.has_feature("editor") or not OS.has_feature("template"):
 		return ProjectSettings.globalize_path("res://").trim_suffix("/")
-	return OS.get_executable_path().get_base_dir()
+	return install_dir_of(OS.get_executable_path())
+
+
+## "/Games/Sparking/Sparking.app/Contents/MacOS/Sparking" -> "/Games/Sparking"; other systems: the
+## executable's folder.
+static func install_dir_of(exe: String) -> String:
+	var dir := exe.get_base_dir()
+	if dir.ends_with(".app/Contents/MacOS"):
+		return dir.get_base_dir().get_base_dir().get_base_dir()
+	return dir
+
+
+## macOS opened the launcher from a temporary read-only copy (App Translocation: a download that
+## still has its quarantine mark): it can't find Dolphin or keep its data there.
+func mac_translocated() -> bool:
+	return OS.get_name() == "macOS" and "/AppTranslocation/" in OS.get_executable_path()
+
+
+## Mac: clears the download's quarantine mark from the whole folder (the launcher's own files), so
+## macOS lets the launcher start Dolphin and stops opening the launcher from a temporary copy.
+func mac_clear_quarantine() -> void:
+	if OS.get_name() != "macOS" or mac_translocated() or not OS.has_feature("template"):
+		return
+	OS.execute("xattr", ["-dr", "com.apple.quarantine", app_dir()])
 
 
 ## Looks in the launcher's folder and up to 4 folders above it.
@@ -572,9 +596,15 @@ func common_args() -> PackedStringArray:
 	return a
 
 
-## The renderers this system has: Direct3D only on Windows.
+## The renderers this system has: Direct3D only on Windows; on a Mac, Metal (Dolphin's Mac build has
+## no Vulkan) and OpenGL.
 func renderers() -> Array:
-	return RENDERERS if OS.get_name() == "Windows" else RENDERERS.filter(func(r): return not String(r).begins_with("D3D"))
+	match OS.get_name():
+		"Windows":
+			return RENDERERS.filter(func(r): return r != "Metal")
+		"macOS":
+			return ["Metal", "OGL"]
+	return RENDERERS.filter(func(r): return not String(r).begins_with("D3D") and r != "Metal")
 
 
 func renderer_names() -> Array:
@@ -585,7 +615,7 @@ func renderer_names() -> Array:
 ## Linux), else Vulkan.
 func renderer() -> String:
 	var r := String(get_value("video", "renderer"))
-	return r if r in renderers() else "Vulkan"
+	return r if r in renderers() else String(renderers()[0])
 
 
 ## Dolphin's picture settings (Options > Video Settings), always given, so the launcher's

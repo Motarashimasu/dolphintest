@@ -93,7 +93,10 @@ func _ready() -> void:
 	Updater.found.connect(_on_update_found)
 	if not reloading and lang_check < 0:
 		Updater.check.call_deferred(false)   # (needs the release key, a login: else nothing)
-	if not Settings.data_writable():
+	Settings.mac_clear_quarantine()   # (Mac: so the launcher may start Dolphin; nothing elsewhere)
+	if Settings.mac_translocated():
+		push(_mac_translocated_screen())
+	elif not Settings.data_writable():
 		push(_read_only_screen())
 	elif not Lang.chosen():
 		push(_language_menu(true))
@@ -117,8 +120,21 @@ func _on_update_found() -> void:
 
 ## SparkingData can't be written (installed under Program Files...): nothing would be saved and
 ## Dolphin would hang at boot. Say so plainly instead.
+## Mac: macOS opened the launcher from a temporary copy of a downloaded, still-quarantined folder,
+## away from Dolphin and SparkingData. A Terminal command (Docs/MACOS.md) clears the mark.
+func _mac_translocated_screen() -> Control:
+	return _menu("Almost ready", [
+		{"label": "Exit", "glyph": "X", "color": "#e8663d",
+			"desc": tr("macOS opened the launcher from a temporary copy, so it can't find the game files.\nMove the game folder out of Downloads (e.g. to Applications or Documents), then in Terminal run:\nxattr -dr com.apple.quarantine <the game folder>\nand open the launcher again."),
+			"action": func(): get_tree().quit()},
+		{"label": "Continue anyway", "glyph": "C", "color": "#8a9bb0",
+			"desc": tr("Games won't start until the folder is set up."),
+			"back": true},
+	])
+
+
 func _read_only_screen() -> Control:
-	var where := Settings.data_dir().replace("/", "\\")
+	var where := Settings.data_dir().replace("/", "\\") if OS.get_name() == "Windows" else Settings.data_dir()
 	var s := _menu("Can't save here", [
 		{"label": "Exit", "glyph": "X", "color": "#e8663d",
 			"desc": tr("This folder is read-only for the launcher:\n%s\nMove the whole game folder somewhere like Documents or C:\\Games (not Program Files),\nor run the launcher as administrator.") % where,

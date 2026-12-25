@@ -1426,6 +1426,14 @@ func _tour() -> void:
 	var want_dev: String = pads.Controllers.find(chosen).get("device", "?")
 	check("preset '%s' written to GCPadNew.ini" % chosen, ("[GCPad1]\nDevice = " + want_dev) in gc)
 	check("other ports kept", "[GCPad2]" in gc)
+	var xk := [["Device", "XInput/0/Gamepad"], ["Buttons/A", "`Button A`"]]
+	var C = pads.Controllers
+	check("Mac / Linux: an Xbox preset's XInput device -> the Xbox pad through SDL",
+		C.for_this_system(xk, "macOS", PackedStringArray(["PS5 Controller", "Xbox Series X Controller"]))[0][1] == "SDL/0/Xbox Series X Controller"
+		and C.for_this_system(xk, "macOS", PackedStringArray(["PS4 Controller"]))[0][1] == "SDL/0/PS4 Controller"
+		and C.for_this_system(xk, "Windows", PackedStringArray(["Xbox Series X Controller"]))[0][1] == "XInput/0/Gamepad"
+		and C.for_this_system(xk, "Linux", PackedStringArray())[0][1] == "XInput/0/Gamepad"
+		and C.for_this_system(xk, "Linux", PackedStringArray(["Xbox 360 Controller"]))[1][1] == "`Button A`")
 	await shot("controller_setup")
 	# Create a config by "pressing" buttons (Dolphin's input test, fed fake events here).
 	await pick("new", pads.list)
@@ -1613,6 +1621,19 @@ func _tour() -> void:
 		var a: PackedStringArray = Settings.common_args()
 		return a[a.find(flag) + 1]
 	check("renderers: Direct3D only on Windows", Settings.renderers().has("D3D12") == (OS.get_name() == "Windows"))
+	check("renderers: Metal only on a Mac", Settings.renderers().has("Metal") == (OS.get_name() == "macOS"))
+	check("Mac: the install folder is the one holding the .app",
+		Settings.install_dir_of("/Games/Sparking/DB.app/Contents/MacOS/DB") == "/Games/Sparking"
+		and Settings.install_dir_of("/Games/Sparking/DB.x86_64") == "/Games/Sparking"
+		and not Settings.mac_translocated())
+	var Upd = load("res://scripts/updater.gd")
+	check("Mac: the launcher's program and Dolphin's are made executable by updates",
+		Upd.is_executable("DB.app/Contents/MacOS/DB") and Upd.is_executable("Dolphin/dolphin-tool")
+		and not Upd.is_executable("DB.app/Contents/Resources/DB.pck"))
+	check("Mac: everything in the launcher's .app waits for the restart",
+		Upd._is_own({"DB.app/": true}, "DB.app/Contents/Resources/DB.pck")
+		and not Upd._is_own({"DB.app/": true}, "Dolphin/dolphin-emu-nogui")
+		and Upd._is_own({"DB.pck": true}, "DB.pck"))
 	top().on_value("renderer", "D3D12")
 	check("a Direct3D choice runs Vulkan where there's no Direct3D", OS.get_name() == "Windows" or ca.call("-v") == "Vulkan")
 	top().on_value("renderer", "Vulkan")

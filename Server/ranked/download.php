@@ -1,5 +1,5 @@
 <?php
-// The front page's downloads: download.php?i=0..2 (config.php "downloads"). Each one is a link
+// The front page's downloads: download.php?i=0..3 (config.php "downloads"). Each one is a link
 // ("url") or a file in the Cloudflare R2 bucket ("r2": its name in the bucket; a link that
 // works for 10 minutes is made for each click, so the bucket stays private). Counted in meta.
 require_once __DIR__ . '/lib.php';

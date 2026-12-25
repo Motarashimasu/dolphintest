@@ -1176,5 +1176,8 @@
  "Tenkaichi 2: DRAGON NET": "Tenkaichi 2: DRAGON NET",
  "Tenkaichi 2: Lobby": "Tenkaichi 2: Sala",
  "Tenkaichi 2: Battle Lounge": "Tenkaichi 2: Battle Lounge",
- "Tenkaichi 2: Ranked Match": "Tenkaichi 2: Partida clasificatoria"
+ "Tenkaichi 2: Ranked Match": "Tenkaichi 2: Partida clasificatoria",
+ "Almost ready": "Casi listo",
+ "macOS opened the launcher from a temporary copy, so it can't find the game files.\nMove the game folder out of Downloads (e.g. to Applications or Documents), then in Terminal run:\nxattr -dr com.apple.quarantine <the game folder>\nand open the launcher again.": "macOS abrió el lanzador desde una copia temporal, así que no encuentra los archivos del juego.\nMueve la carpeta del juego fuera de Descargas (p. ej. a Aplicaciones o Documentos) y en Terminal ejecuta:\nxattr -dr com.apple.quarantine <la carpeta del juego>\ny vuelve a abrir el lanzador.",
+ "Games won't start until the folder is set up.": "Los juegos no se iniciarán hasta que la carpeta esté preparada."
 }

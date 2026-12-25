@@ -170,7 +170,7 @@ class Job:
 		if not FileAccess.file_exists(tool):
 			_fail("no_tool", tool)
 			return false
-		if OS.get_name() == "Linux" and FileAccess.get_unix_permissions(tool) & 0b001001001 == 0:
+		if OS.get_name() in ["Linux", "macOS"] and FileAccess.get_unix_permissions(tool) & 0b001001001 == 0:
 			FileAccess.set_unix_permissions(tool, 493)
 		DirAccess.make_dir_recursive_absolute(Discs.built_path(id).get_base_dir())
 		var user := Settings.data_path("update/disc_tool")   # DolphinTool's own temporary files
