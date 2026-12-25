@@ -65,10 +65,12 @@ jobs:
               | sed 's/%/%25/g' | sed "s/^/::error title=$2::/"
             exit 1
           }
+          # (CMAKE_SYSTEM_NAME makes CMake treat x86_64 as a cross build, so it keeps the processor
+          # given here instead of the runner's own, as Dolphin's BuildMacOSUniversalBinary.py does)
           for arch in arm64 x86_64; do
             cmake -S . -B "build-$arch" -G Ninja \
               -DCMAKE_BUILD_TYPE=Release \
-              -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_SYSTEM_PROCESSOR="$arch" \
+              -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_SYSTEM_PROCESSOR="$arch" \
               -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
               -DUSE_SYSTEM_LIBS=OFF \
               -DENABLE_QT=OFF -DENABLE_NOGUI=ON -DENABLE_TESTS=OFF \
