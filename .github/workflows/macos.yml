@@ -1,0 +1,112 @@
+# Mac build of Dolphin-Sparking (dolphin-emu-nogui + dolphin-tool + Sys) for players: Docs/MACOS.md.
+#
+# One universal program for Apple Silicon and Intel Macs (macOS 11 Big Sur or later): built twice
+# on GitHub's Apple Silicon machine (arm64, and x86_64 cross-compiled), then joined with lipo.
+# Graphics through Metal (Dolphin's Mac backend; no Vulkan / MoltenVK). Dolphin's own copies of its
+# libraries (USE_SYSTEM_LIBS=OFF), so it needs nothing else installed.
+#
+# Not signed (no Apple Developer account): the linker's ad-hoc signature is enough to run on Apple
+# Silicon; players clear the download's quarantine once (Docs/MACOS.md).
+#
+# Run it: GitHub > Actions > "macOS build" > Run workflow (it also runs on pushes that change
+# Dolphin). The result is the artifact "dolphin-sparking-macos-universal": a .tar.gz of the Dolphin
+# folder to put next to the Mac launcher.
+#
+# No secrets here, on purpose: this repository is public, and so are its build artifacts.
+name: macOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["sparking/**"]
+    paths:
+      - "Source/**"
+      - "Data/Sys/**"
+      - "Externals/**"
+      - "CMake/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/macos.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dolphin:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Submodules (the ones the Mac uses)
+        run: |
+          for p in $(git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}'); do
+            case "$p" in
+              Externals/Qt|Externals/FFmpeg-bin|Externals/libadrenotools|Externals/gtest|\
+              Externals/mGBA/mgba|Externals/rcheevos/rcheevos|Externals/MoltenVK/MoltenVK) continue ;;
+            esac
+            git submodule update --init --recursive --depth 1 "$p"
+          done
+
+      - name: Build tools
+        run: brew install ninja
+
+      - name: Build (arm64, then x86_64)
+        run: |
+          set -o pipefail
+          # Errors go to the run's summary too (annotations), the first 40.
+          fail() {
+            grep -E "error:|CMake Error|Undefined symbols|ld: " "$1" | head -40 \
+              | sed 's/%/%25/g' | sed "s/^/::error title=$2::/"
+            exit 1
+          }
+          for arch in arm64 x86_64; do
+            cmake -S . -B "build-$arch" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_SYSTEM_PROCESSOR="$arch" \
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+              -DUSE_SYSTEM_LIBS=OFF \
+              -DENABLE_QT=OFF -DENABLE_NOGUI=ON -DENABLE_TESTS=OFF \
+              -DENABLE_VULKAN=OFF -DENABLE_LLVM=OFF -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF \
+              -DENCODE_FRAMEDUMPS=OFF -DUSE_MGBA=OFF -DUSE_RETRO_ACHIEVEMENTS=OFF \
+              -DUSE_DISCORD_PRESENCE=ON -DENABLE_SDL=ON -DENABLE_CUBEB=ON \
+              > "cfg-$arch.log" 2>&1 || fail "cfg-$arch.log" "CMake $arch"
+            tail -3 "cfg-$arch.log"
+            cmake --build "build-$arch" --target dolphin-nogui dolphin-tool -j "$(sysctl -n hw.ncpu)" \
+              > "build-$arch.log" 2>&1 || fail "build-$arch.log" "Build $arch"
+            tail -2 "build-$arch.log"
+          done
+
+      - name: Package the Dolphin folder (universal)
+        run: |
+          mkdir -p out/Dolphin
+          for bin in dolphin-emu-nogui dolphin-tool; do
+            lipo -create "build-arm64/Binaries/$bin" "build-x86_64/Binaries/$bin" -output "out/Dolphin/$bin"
+            chmod 755 "out/Dolphin/$bin"
+            codesign --force -s - "out/Dolphin/$bin"   # (ad-hoc: Apple Silicon runs nothing unsigned)
+            lipo -info "out/Dolphin/$bin"
+            echo "$bin links:"; otool -L "out/Dolphin/$bin" | tail -n +2
+            # Only the system's own libraries and frameworks: nothing a player would have to install.
+            if otool -L "out/Dolphin/$bin" | tail -n +2 | grep -Ev '^\s*(/usr/lib/|/System/Library/)'; then
+              echo "::error::$bin links a library players may not have"; exit 1
+            fi
+          done
+          cp -R Data/Sys out/Dolphin/Sys
+          tar -C out -czf dolphin-sparking-macos-universal.tar.gz Dolphin
+
+      - name: Starts (no game, headless)
+        run: |
+          printf 'hello\nquit\n' | perl -e "alarm 60; exec @ARGV" out/Dolphin/dolphin-emu-nogui --sparking --platform headless \
+            -u "$RUNNER_TEMP/user" 2>&1 | head -20 | tee start.log
+          grep -q '"event":"ready"' start.log || { echo "::error::Dolphin didn't report ready"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dolphin-sparking-macos-universal
+          path: dolphin-sparking-macos-universal.tar.gz
+          retention-days: 30

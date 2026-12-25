@@ -769,7 +769,13 @@ static std::string CreateSysDirectoryPath()
   std::string sys_directory;
 
 #if defined(__APPLE__)
-  sys_directory = GetBundleDirectory() + DIR_SEP SYSDATA_DIR DIR_SEP;
+  // Dolphin-Sparking: the Mac build is a plain executable (Dolphin/dolphin-emu-nogui, no .app), with
+  // Sys next to it like on Linux and Windows. For a plain executable the "bundle" is its folder.
+  const std::string local_sys_directory = GetBundleDirectory() + DIR_SEP SYS_FOLDER_NAME DIR_SEP;
+  if (IsDirectory(local_sys_directory))
+    sys_directory = local_sys_directory;
+  else
+    sys_directory = GetBundleDirectory() + DIR_SEP SYSDATA_DIR DIR_SEP;
 #elif defined ANDROID
   sys_directory = s_android_sys_directory + DIR_SEP;
   ASSERT_MSG(COMMON, !s_android_sys_directory.empty(), "Sys directory has not been set");
