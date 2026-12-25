@@ -77,7 +77,8 @@ jobs:
               -DUSE_DISCORD_PRESENCE=ON -DENABLE_SDL=ON -DENABLE_CUBEB=ON \
               > "cfg-$arch.log" 2>&1 || fail "cfg-$arch.log" "CMake $arch"
             tail -3 "cfg-$arch.log"
-            cmake --build "build-$arch" --target dolphin-nogui dolphin-tool -j "$(sysctl -n hw.ncpu)" \
+            # (-k 0: keep compiling after an error, so one run shows every file's errors)
+            cmake --build "build-$arch" --target dolphin-nogui dolphin-tool -j "$(sysctl -n hw.ncpu)" -- -k 0 \
               > "build-$arch.log" 2>&1 || fail "build-$arch.log" "Build $arch"
             tail -2 "build-$arch.log"
           done
