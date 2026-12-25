@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   dolphin:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # (the Apple Silicon runners kept timing out in the queue; both halves are built either way)
     steps:
       - uses: actions/checkout@v4
         with:
