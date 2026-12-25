@@ -1755,6 +1755,26 @@ func _tour() -> void:
 	app.open("options")
 	await frames(3)
 	check("Options has Updates", top().list.row("updates").get("value") == "Check now")
+	# Options > Menu Music: a song for each menu, from SparkingData/music.
+	var mdir: String = Settings.data_path("music")
+	DirAccess.make_dir_recursive_absolute(mdir)
+	DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/music_test.ogg"), mdir.path_join("My Theme.ogg"))
+	await pick("menu_music", top().list)
+	check("Menu Music: a row for each track, Default at first",
+			top().list.row("main_menu").get("value") == "" and not top().list.row("bt2_ranked").is_empty())
+	check("Menu Music: your songs in the lists", "My Theme.ogg" in top().list.row("lobby").get("values", []))
+	top().on_value("main_menu", "My Theme.ogg")
+	await frames(3)
+	check("a chosen song plays", Settings.get_value("music", "main_menu") == "My Theme.ogg"
+			and Music.is_audible() and Music._current == Music._load_song("My Theme.ogg"))
+	await shot("menu_music")
+	top().on_value("main_menu", "off")
+	await frames(3)
+	check("Off: silence", not Music.is_audible())
+	await pick("reset", top().list)
+	check("All back to default", Settings.get_value("music", "main_menu") == "" and Music.is_audible())
+	await back()
+	DirAccess.remove_absolute(mdir.path_join("My Theme.ogg"))
 	check("Options: Enhanced textures, unknown before any list", top().list.row("textures").get("value") == "Download")
 	# The texture pack (an optional download): a list that has it, none of its files here.
 	Updater._manifest = {"version": "212", "files": [

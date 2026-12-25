@@ -7,13 +7,22 @@ extends Node
 ## silence. Budokai Tenkaichi 2's menus have their own tracks: bt2_game_menu, bt2_netplay,
 ## bt2_lobby, bt2_battle_lounge, bt2_ranked (falling back the same way, never to Tenkaichi 3's).
 ## The music fades out while a game runs (Dolphin's window is up) and picks up where it left off
-## when the game closes.
+## when the game closes. Options > Menu Music picks a song for each track (any file in
+## SparkingData/music) or silence; its choice comes before all of the above.
 
 const Style := preload("res://scripts/ui/style.gd")
 const FALLBACK := "main_menu"
 ## Tracks that are a variant of another: without their own file they play the other one.
 const TRACK_PARENT := {"battle_lounge": "lobby", "ranked": "lobby"}
 const FADE := 0.6
+const EXTENSIONS := ["ogg", "mp3"]
+## Options > Menu Music: the tracks a player can set, in menu order, with their names.
+const TRACKS := [["main_menu", "Main Menu"], ["game_menu", "Tenkaichi 3 menus"],
+	["netplay", "DRAGON NET menus"], ["lobby", "Lobby"], ["battle_lounge", "Battle Lounge"],
+	["ranked", "Ranked Match"], ["terminology", "Tenkaichi Terminology"],
+	["bt2_game_menu", "Tenkaichi 2 menus"], ["bt2_netplay", "Tenkaichi 2: DRAGON NET"],
+	["bt2_lobby", "Tenkaichi 2: Lobby"], ["bt2_battle_lounge", "Tenkaichi 2: Battle Lounge"],
+	["bt2_ranked", "Tenkaichi 2: Ranked Match"]]
 const SILENT_DB := -60.0
 
 var _player: AudioStreamPlayer
@@ -23,6 +32,7 @@ var _current: AudioStream = null  # stream actually playing
 var _game_running := false
 var _cache := {}                  # name -> AudioStream (or null when missing)
 var _tween: Tween
+var _force := false               # refresh(): play again even if it's the same (e.g. now silence)
 
 
 func _ready() -> void:
@@ -44,14 +54,20 @@ func play(track: String) -> void:
 	if track == "":
 		track = FALLBACK
 	_track = track
-	var stream := _find(track)
-	var parent := Style.track_parent(track, TRACK_PARENT)   # (also a game's own: bt2_ranked -> bt2_lobby)
-	if stream == null and parent != "":
-		stream = _find(parent)
-	if stream == null and track != FALLBACK:
-		stream = _find(FALLBACK)
-	if stream == _current:
+	var stream: AudioStream = null
+	var choice := chosen(track)
+	if choice == "":   # the default: files named after the track, then its parent, the main menu's
+		stream = _find(track)
+		var parent := Style.track_parent(track, TRACK_PARENT)   # (also a game's own: bt2_ranked -> bt2_lobby)
+		if stream == null and parent != "":
+			stream = _find(parent)
+		if stream == null and track != FALLBACK:
+			stream = _find(FALLBACK)
+	elif choice != "off":
+		stream = _load_song(choice)
+	if stream == _current and not _force:
 		return   # same music on this screen too: keep it going
+	_force = false
 	_current = stream
 	# Crossfade: the current track moves to the fading player.
 	if _player.playing:
@@ -125,6 +141,59 @@ func _on_dolphin_event(name: String, _data: Dictionary) -> void:
 			set_game_running(true)
 		"game_stopped", "game_start_aborted", "process_exited":
 			set_game_running(false)
+
+
+## Options > Menu Music: the track's song ("" = default, "off" = silence, else a file name).
+func chosen(track: String) -> String:
+	var c = Settings.get_value("music", track)
+	return String(c) if c != null else ""
+
+
+## The songs a player can pick: every ogg / mp3 in SparkingData/music, sorted by name.
+func songs() -> Array:
+	var dir := Settings.data_path("music")
+	if not DirAccess.dir_exists_absolute(dir):
+		return []
+	var out: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if String(f).get_extension().to_lower() in EXTENSIONS:
+			out.append(String(f))
+	out.sort_custom(func(a, b): return a.naturalnocasecmp_to(b) < 0)
+	return out
+
+
+func music_dir() -> String:
+	var dir := Settings.data_path("music")
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
+
+
+## A choice changed (or the folder's songs): forget what's loaded, play the track again.
+func refresh(track := "") -> void:
+	_cache.clear()
+	_current = null
+	_force = true
+	play(track if track != "" else _track)
+
+
+func _load_song(file: String) -> AudioStream:
+	var key := "file:" + file
+	if _cache.has(key):
+		return _cache[key]
+	var path := Settings.data_path("music").path_join(file)
+	var stream: AudioStream = null
+	if FileAccess.file_exists(path):
+		match file.get_extension().to_lower():
+			"ogg":
+				stream = AudioStreamOggVorbis.load_from_file(path)
+			"mp3":
+				var mp3 := AudioStreamMP3.new()
+				mp3.data = FileAccess.get_file_as_bytes(path)
+				stream = mp3
+	if stream and "loop" in stream:
+		stream.loop = true
+	_cache[key] = stream
+	return stream
 
 
 ## The stream for a track name, or null. Your own files win over the shipped ones.

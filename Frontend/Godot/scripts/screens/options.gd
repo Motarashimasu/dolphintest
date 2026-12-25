@@ -22,6 +22,8 @@ func build_rows() -> Array:
 		{"type": "number", "key": "music_volume", "label": "Music volume", "min": 0, "max": 10, "step": 1,
 			"value": Settings.get_value("options", "music_volume"),
 			"desc": "Menu music (0 = off). It fades out while you play\nand comes back when the game closes."},
+		{"type": "action", "key": "menu_music", "label": "Menu Music",
+			"desc": "Pick a song for each menu: the launcher's own, one of yours, or none."},
 		{"type": "number", "key": "sfx_volume", "label": "Sound effects", "min": 0, "max": 10, "step": 1,
 			"value": Settings.get_value("options", "sfx_volume"),
 			"desc": "Menu sounds: moving, selecting, players joining and leaving,\nmessages, a game starting (0 = off)."},
@@ -98,6 +100,9 @@ func _on_updater() -> void:
 
 
 func on_press(key: String) -> void:
+	if key == "menu_music":
+		app.push(load("res://scripts/screens/menu_music.gd").new())
+		return
 	if key == "textures":
 		app.push(load("res://scripts/screens/textures_pack.gd").new())
 		return

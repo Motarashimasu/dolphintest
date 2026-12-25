@@ -175,6 +175,11 @@ var defaults := {
 	# Per game: "<game>_preset" = auto, keep, or a preset name (scripts/controllers.gd); "" = not
 	# chosen yet. ("preset": the one choice before per-game ones, now Tenkaichi 3's.)
 	# "gcpad_game": whose mapping GCPadNew.ini's [GCPad1] holds now (scripts/controllers.gd).
+	# Options > Menu Music: a song for each menu track: "" = the default (music/ or SparkingData/music
+	# files named after the track), "off" = silence, else a file in SparkingData/music.
+	"music": {"main_menu": "", "game_menu": "", "netplay": "", "lobby": "", "battle_lounge": "",
+		"ranked": "", "terminology": "", "bt2_game_menu": "", "bt2_netplay": "", "bt2_lobby": "",
+		"bt2_battle_lounge": "", "bt2_ranked": ""},
 	"controller": {"preset": "auto", "bt3_preset": "", "bt2_preset": "", "gcpad_game": "",
 		# Player 2 (offline): on / off, preset per game ("" = same as Player 1), controller ("" = Auto)
 		"p2": false, "bt3_p2_preset": "", "bt2_p2_preset": "", "p2_device": ""},

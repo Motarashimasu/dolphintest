@@ -315,6 +315,9 @@ music starts after it. Godot only plays Ogg Theora video (`.ogv`): convert with
 - The music fades out when a game starts (offline or netplay) and resumes from the same spot
   when the game closes.
 - Volume: Options > Music volume (0 = off).
+- **Options > Menu Music**: players pick a song for each track: Default (the above), Off, or any
+  ogg / mp3 they put in `SparkingData\music` (any file name; "Open music folder"). Changing one
+  plays it right away; "All back to default" resets them. Choices: `settings` section `music`.
 
 ## Tests
 
