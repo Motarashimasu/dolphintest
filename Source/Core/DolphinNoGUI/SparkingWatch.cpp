@@ -18,6 +18,7 @@
 
 #include "Common/HookableEvent.h"
 #include "Common/IniFile.h"
+#include "Common/StringUtil.h"
 #include "Common/Swap.h"
 #include "Core/ConfigManager.h"
 #include "Core/HW/Memmap.h"
@@ -199,8 +200,8 @@ std::optional<Watch> ParseWatch(const std::string& name, const std::string& spec
   if (const size_t star = rest.find('*'); star != std::string::npos)
   {
     const std::string number = Trim(std::string_view(rest).substr(star + 1));
-    const auto [p, ec] = std::from_chars(number.data(), number.data() + number.size(), w.scale);
-    if (ec != std::errc() || p != number.data() + number.size())
+    // (TryParse, not std::from_chars: macOS 11's C++ library has no floating-point from_chars)
+    if (!TryParse(number, &w.scale))
       return std::nullopt;
     rest.resize(star);
   }
@@ -240,8 +241,7 @@ std::optional<Trigger> ParseTrigger(const std::string& name, const std::string& 
       if (it == s_watches.end())
         return std::nullopt;
       double value = 0;
-      const auto [p, ec] = std::from_chars(number.data(), number.data() + number.size(), value);
-      if (ec != std::errc())
+      if (!TryParse(number, &value))
         return std::nullopt;
       cond = Condition{static_cast<size_t>(it - s_watches.begin()), op, value};
       break;
